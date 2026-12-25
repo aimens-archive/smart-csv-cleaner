@@ -2,7 +2,15 @@
 
 I made this tool to clean up CSV files before opening them in Excel. You can review repeated rows, fix dates and see what changed before saving a new file. It runs locally in your browser, so you don’t need to upload your data or install anything.
 
+**[Open Smart CSV Cleaner](https://aimens-archive.github.io/smart-csv-cleaner/)** · [View browser tests](https://github.com/aimens-archive/smart-csv-cleaner/actions/workflows/browser.yml)
+
+![Reviewing sample orders and checking dates before export](screenshots/review.png)
+
+## Work offline
+
 [Download Smart CSV Cleaner](https://raw.githubusercontent.com/aimens-archive/smart-csv-cleaner/main/index.html) and open the HTML file in your browser. If you see the source code, press Ctrl+S and save it as `Smart-CSV-Cleaner.html`.
+
+![Drop a CSV file or try sample data](screenshots/import.png)
 
 ## Try it with sample data
 

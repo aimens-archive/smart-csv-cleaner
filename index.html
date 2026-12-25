@@ -511,7 +511,7 @@ function refresh(reset = false) {
       ';': 'Semicolon',
       '\t': 'Tab',
       '|': 'Pipe'
-    }[d] + ' · ' + width + ' columns', duplicates + ' duplicates found', renamed && renamed + ' headers changed', ragged && ragged + ' rows padded. Check column alignment', unresolved && unresolved + ' dates unresolved', guarded && guarded + ' CSV fields guarded', !on('guard') && 'Formula protection off'].filter(Boolean).join(' · ');
+    }[d] + ' · ' + width + (width === 1 ? ' column' : ' columns'), duplicates + (duplicates === 1 ? ' duplicate found' : ' duplicates found'), renamed && renamed + (renamed === 1 ? ' header changed' : ' headers changed'), ragged && ragged + (ragged === 1 ? ' row padded' : ' rows padded') + '. Check column alignment', unresolved && unresolved + (unresolved === 1 ? ' date unresolved' : ' dates unresolved'), guarded && guarded + (guarded === 1 ? ' CSV field guarded' : ' CSV fields guarded'), !on('guard') && 'Formula protection off'].filter(Boolean).join(' · ');
     valid = true;
     filterRows();
     for (const id of ['csv', 'excel', 'legacy', 'report']) $(id).disabled = false;
