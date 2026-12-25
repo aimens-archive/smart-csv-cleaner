@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Smart CSV Cleaner</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f6f3;
+  color: #192d2b;
+  font: 15px/1.5 system-ui,sans-serif;
+}
+main,header {
+  width: min(1160px,94%);
+  margin: auto;
+}
+header,.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  padding: 24px 0;
+  margin-bottom: 30px;
+  border-bottom: 1px solid #d6ded9;
+  font-size: 17px;
+}
+header span {
+  margin-left: auto;
+  font-size: 13px;
+  color: #236853;
+}
+i {
+  background: #116a55;
+  color: white;
+  font-style: normal;
+  border-radius: 10px;
+  padding: 6px 11px;
+}
+h1 {
+  font-size: clamp(32px,5vw,55px);
+  line-height: 1.1;
+  letter-spacing: -.05em;
+  margin: 20px 0 12px;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -.03em;
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+p,small {
+  color: #526865;
+}
+button,select,input {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #cfdad4;
+  background: white;
+  border-radius: 8px;
+  padding: 9px 13px;
+  max-width: 100%;
+}
+button,select,label {
+  cursor: pointer;
+}
+button {
+  font-weight: 600;
+}
+button:hover {
+  border-color: #08745a;
+  background: #edf8f2;
+}
+.green,.green:hover {
+  background: #08654f;
+  color: white;
+}
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+#drop {
+  margin: 46px auto 25px;
+  border: 2px dashed #9bbdb1;
+  background: #fafffc;
+  padding: 50px 15px;
+  border-radius: 20px;
+  text-align: center;
+}
+#drop.over {
+  background: #dcf4e6;
+}
+#start {
+  text-align: center;
+  max-width: 770px;
+  margin: 7vh auto;
+}
+#drop b {
+  display: block;
+  font-size: 21px;
+  margin: 16px;
+}
+#drop .bar {
+  justify-content: center;
+}
+.panel {
+  background: white;
+  padding: 20px;
+  border: 1px solid #dce2dd;
+  border-radius: 15px;
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0,1fr);
+  gap: 16px;
+  margin: 18px 0;
+}
+label {
+  display: block;
+  margin: 12px 0;
+}
+input[type=checkbox] {
+  accent-color: #08654f;
+  margin-right: 8px;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+aside select {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #e2e8e5;
+  margin: 19px 0;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+#metrics div {
+  background: #eff5f1;
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+strong {
+  display: block;
+  font-size: 23px;
+}
+#scroll {
+  overflow: auto;
+  max-height: 440px;
+  margin: 14px 0;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  font: 13px/1.6 ui-monospace,monospace;
+}
+th,td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e4e9e7;
+  white-space: pre-wrap;
+  min-width: 85px;
+  max-width: 350px;
+  overflow-wrap: anywhere;
+}
+th {
+  background: #213e37;
+  color: white;
+  position: sticky;
+  top: 0;
+}
+td:first-child {
+  color: #617570;
+  background: #f4f6f4;
+}
+td.changed {
+  background: #dbf5e5;
+}
+td.empty {
+  background: #fff1d7;
+}
+#error,#warning {
+  color: #953e15;
+  overflow-wrap: anywhere;
+}
+#error:empty,#warning:empty {
+  display: none;
+}
+.right {
+  margin-left: auto;
+}
+footer {
+  text-align: center;
+  margin: 30px 0;
+  color: #617570;
+  font-size: 13px;
+}
+@media(max-width:790px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  #metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  header span {
+    margin: 0;
+  }
+  #start {
+    margin-top: 0;
+  }
+  #drop {
+    margin-top: 20px;
+  }
+  input[type=search] {
+    width: 100%;
+  }
+}
+</style>
+</head>
+<body>
+<header><i>≋</i><b>Smart CSV Cleaner</b><span>● &nbsp; Offline · Files stay on this device</span></header>
+<main>
+  <input hidden type=file id=file accept=".csv,.tsv,.txt">
+  <section id=start>
+    <h1>Clean up messy spreadsheets.</h1>
+    <p>Find duplicates, fix dates and review every change before you export.</p>
+    <div id=drop><i style="font-size:28px">↑</i><b>Drop a CSV or TSV file here</b>
+      <div class=bar>
+        <button class=green onclick="$('file').click()">Choose file</button>
+        <button onclick="demo()">Try sample data</button>
+      </div>
+      <p>Up to 8 MiB · UTF-8, UTF-16 with BOM or Windows-1252</p>
+    </div>
+  </section>
+  <p role=alert id=error></p>
+  <section hidden id=work>
+    <div class=bar>
+      <h2 id=name></h2>
+      <button class=right onclick="location.reload()">Start over</button>
+    </div>
+    <div class=grid>
+      <aside class=panel id=controls>
+        <h2>Import</h2>
+        <label>Separator<select id=sep>
+          <option value="">Automatic</option>
+          <option value=",">Comma</option>
+          <option value=";">Semicolon</option>
+          <option value="tab">Tab</option>
+          <option value="|">Pipe</option>
+        </select></label>
+        <label><input type=checkbox checked id=head>First row is a header</label>
+        <hr>
+        <h2>Cleaning rules</h2>
+        <label><input type=checkbox checked id=trim>Trim outer spaces</label>
+        <label><input type=checkbox checked id=blank>Remove empty rows</label>
+        <label><input type=checkbox id=unique>Remove duplicate rows</label>
+        <label><input type=checkbox id=snake>Standardize headers</label>
+        <label><input type=checkbox id=nulls>Clear N/A, NULL and NaN</label>
+        <label>Date column<select id=col>
+        </select></label>
+        <label>Read dates as<select id=order>
+          <option value="safe">Unambiguous only</option>
+          <option value="day">Day first</option>
+          <option value="month">Month first</option>
+        </select></label>
+        <small>Dates use YYYY-MM-DD. If a date can’t be interpreted, it stays as written.</small>
+        <hr>
+        <label><input type=checkbox checked id=guard>Protect against CSV formulas</label>
+        <small>Adds an apostrophe before text that looks like a formula. To keep the original text, choose Excel.</small>
+      </aside>
+      <section class=panel>
+        <div id=metrics aria-live=polite>
+        </div>
+        <div class=bar>
+          <select id=view aria-label="Preview">
+            <option>Cleaned</option>
+            <option>Original</option>
+            <option>Changed or removed</option>
+          </select><input class=right type=search id=search aria-label="Search rows" placeholder="Search rows…">
+        </div>
+        <p id=warning></p>
+        <div id=scroll><table id=table></table>
+        </div>
+        <div class=bar>
+          <small id=count></small>
+          <button class=right id=prev>Previous</button>
+          <button id=next>Next</button>
+        </div>
+        <p><small>Select a green cell to see its original value. Amber cells are empty. Record numbers include the header when present.</small></p>
+        <p id=detail></p>
+        <hr>
+        <div class=bar>
+          <button class=green id=csv>Save CSV</button>
+          <button id=excel>Excel (.xlsx)</button>
+          <button id=legacy>Excel XML</button>
+          <button id=report>Audit report</button>
+        </div>
+        <p><small>Search filters the preview only. Exports include every row you keep. Excel stores cells as text, including IDs with leading zeros.</small></p>
+      </section>
+    </div>
+  </section>
+  <footer>Smart CSV Cleaner · 1.1 · No accounts, tracking or uploads</footer>
+</main>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id),
+  on = id => $(id).checked;
+let source = '',
+  base = '',
+  data = [],
+  headers = [],
+  original = [],
+  filtered = [],
+  page = 0,
+  stats = {},
+  valid = false;
+
+function parse(s, d, limit = Infinity) {
+  const rows = [];
+  let row = [],
+    field = '',
+    quoted = false,
+    closed = false,
+    n = 0;
+  function push() {
+    row.push(field);
+    field = '';
+    closed = false;
+    if (row.length > 256 || ++n > 500000) throw Error('Limit of 256 columns or 500,000 cells exceeded.');
+  }
+  function end() {
+    push();
+    rows.push(row);
+    row = [];
+    if (rows.length > 65000) throw Error('Limit of 65,000 records exceeded.');
+  }
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c !== '"') field += c;else if (s[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+      continue;
+    }
+    if (c === d) push();else if (c === '\r' || c === '\n') {
+      end();
+      if (rows.length === limit) return rows;
+      if (c === '\r' && s[i + 1] === '\n') i++;
+    } else if (closed || c === '"' && field) throw Error('Unexpected quote or text at record ' + (rows.length + 1) + '. Check the separator and quotes.');else if (c === '"') quoted = true;else field += c;
+  }
+  if (quoted) throw Error('Unclosed quote in record ' + (rows.length + 1));
+  if (field || closed || row.length) end();
+  return rows;
+}
+
+function detect(s) {
+  let best = ',',
+    score = -1;
+  for (const d of [',', ';', '\t', '|']) try {
+    const a = parse(s, d, 40).filter(r => r.length > 1 || r[0].trim());
+    if (!a.length) continue;
+    const width = a[0].length;
+    const v = width > 1 ? a.filter(r => r.length === width).length / a.length + Math.min(width, 100) / 10000 : 0;
+    if (v > score) {
+      score = v;
+      best = d;
+    }
+  } catch {}
+  return best;
+}
+
+function iso(s, order) {
+  const m = s.match(/^(\d{1,4})([-/.])(\d{1,2})\2(\d{1,4})$/);
+  if (!m) return null;
+  let y = +m[1],
+    b = +m[3],
+    a = +m[4];
+  if (m[1].length === 4 && m[4].length <= 2) {} else if (m[4].length === 4 && m[1].length <= 2) {
+    [y, a] = [a, y];
+    if (order === 'safe' && a <= 12 && b <= 12 && a !== b) return null;
+    if (order === 'month' || order === 'safe' && b > 12) [a, b] = [b, a];
+  } else return null;
+  if (y < 1000 || b < 1 || b > 12 || a < 1 || a > new Date(Date.UTC(y, b, 0)).getUTCDate()) return null;
+  return [y, String(b).padStart(2, '0'), String(a).padStart(2, '0')].join('-');
+}
+
+function protect(s) {
+  return on('guard') && /^(?:[\t\r\n]|\s*[=+@\-＝＋＠－])/u.test(s) && !/^[-+]\d+(\.\d+)?$/.test(s) ? "'" + s : s;
+}
+
+function refresh(reset = false) {
+  valid = false;
+  $('error').textContent = '';
+  $('detail').textContent = '';
+  $('warning').textContent = '';
+  for (const id of ['csv', 'excel', 'legacy', 'report']) $(id).disabled = true;
+  try {
+    let d = $('sep').value || detect(source);
+    if (d === 'tab') d = '\t';
+    const raw = parse(source, d);
+    if (!raw.length) throw Error('The file is empty.');
+    const offset = Number(on('head')),
+      width = Math.max(...raw.map(r => r.length));
+    if (width * raw.length > 500000) throw Error('Too many cells after padding short rows. Check the separator.');
+    original = Array.from({
+      length: width
+    }, (_, i) => offset ? raw[0][i] ?? '' : 'Column ' + (i + 1));
+    const used = new Set();
+    headers = original.map((v, i) => {
+      let h = on('trim') ? v.trim() : v;
+      if (on('snake')) h = h.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
+      h = h || 'column_' + (i + 1);
+      let k = h,
+        j = 2;
+      while (used.has(k.toLowerCase())) k = h + '_' + j++;
+      used.add(k.toLowerCase());
+      return k;
+    });
+    const old = $('col').value;
+    $('col').replaceChildren(new Option('No conversion', '-1'), ...headers.map((h, i) => new Option(h, i)));
+    if (!reset && old !== '' && +old < width) $('col').value = old;
+    const date = +$('col').value,
+      seen = new Set();
+    let duplicates = 0,
+      missing = 0,
+      edits = 0,
+      unresolved = 0,
+      removed = 0,
+      ragged = 0,
+      guarded = headers.filter(x => protect(x) !== x).length;
+    data = raw.slice(offset).map((r, i) => {
+      const before = headers.map((_, j) => r[j] ?? '');
+      const after = before.map((x, j) => {
+        if (on('trim')) x = x.trim();
+        if (on('nulls') && /^(n\/a|null|nan)$/i.test(x)) x = '';
+        if (j === date && x) {
+          const t = iso(x, $('order').value);
+          if (!t) unresolved++;else x = t;
+        }
+        return x;
+      });
+      const blank = after.every(x => !x),
+        key = JSON.stringify(after),
+        dup = !blank && seen.has(key);
+      seen.add(key);
+      if (dup) duplicates++;
+      const reason = blank && on('blank') ? 'Empty' : dup && on('unique') ? 'Duplicate' : '';
+      const short = r.length !== width && !blank;
+      if (short) ragged++;
+      const changed = after.filter((x, j) => x !== before[j]).length;
+      if (reason) removed++;else {
+        edits += changed;
+        missing += after.filter(x => !x).length;
+        guarded += after.filter(x => protect(x) !== x).length;
+      }
+      return {
+        before,
+        after,
+        reason,
+        changed,
+        short,
+        num: i + offset + 1,
+        dup
+      };
+    });
+    const renamed = headers.filter((x, i) => x !== original[i]).length;
+    stats = {
+      separator: d,
+      rowsIn: data.length,
+      rowsOut: data.length - removed,
+      removed,
+      duplicates,
+      missing,
+      edits,
+      renamed,
+      unresolved,
+      ragged,
+      guarded
+    };
+    $('metrics').replaceChildren();
+    for (const [key, n] of [['Rows kept', stats.rowsOut], ['Rows removed', removed], ['Cells edited', edits], ['Empty cells', missing]]) {
+      const box = document.createElement('div'),
+        value = document.createElement('strong');
+      value.textContent = n.toLocaleString();
+      box.append(value, key);
+      $('metrics').append(box);
+    }
+    $('warning').textContent = [{
+      ',': 'Comma',
+      ';': 'Semicolon',
+      '\t': 'Tab',
+      '|': 'Pipe'
+    }[d] + ' · ' + width + ' columns', duplicates + ' duplicates found', renamed && renamed + ' headers changed', ragged && ragged + ' rows padded. Check column alignment', unresolved && unresolved + ' dates unresolved', guarded && guarded + ' CSV fields guarded', !on('guard') && 'Formula protection off'].filter(Boolean).join(' · ');
+    valid = true;
+    filterRows();
+    for (const id of ['csv', 'excel', 'legacy', 'report']) $(id).disabled = false;
+  } catch (e) {
+    $('error').textContent = e.message;
+    $('table').replaceChildren();
+    $('metrics').replaceChildren();
+    $('count').textContent = '';
+    filtered = [];
+  }
+}
+
+function filterRows() {
+  if (!valid) return;
+  const q = $('search').value.toLowerCase(),
+    view = $('view').selectedIndex;
+  filtered = data.filter(r => (view === 0 ? !r.reason : view === 1 || r.reason || r.changed || r.short) && (!q || (view === 1 ? r.before : r.after).some(x => x.toLowerCase().includes(q))));
+  page = 0;
+  render();
+}
+
+function render() {
+  const t = $('table'),
+    orig = $('view').selectedIndex === 1;
+  t.replaceChildren();
+  const tr = t.insertRow();
+  for (const h of ['Record', ...(orig ? original : headers)]) {
+    const th = document.createElement('th');
+    th.textContent = h;
+    tr.append(th);
+  }
+  for (const r of filtered.slice(page * 40, page * 40 + 40)) {
+    const row = t.insertRow();
+    row.insertCell().textContent = [r.num, r.reason ? 'Remove: ' + r.reason : r.dup ? 'Repeat' : '', r.short ? 'Padded' : ''].filter(Boolean).join(' · ');
+    (orig ? r.before : r.after).forEach((x, j) => {
+      const c = row.insertCell();
+      c.textContent = x;
+      if (!orig && x !== r.before[j]) {
+        c.className = 'changed';
+        c.tabIndex = 0;
+        c.onclick = c.onfocus = () => {
+          $('detail').textContent = 'Record ' + r.num + ' · ' + headers[j] + ' · Original ' + JSON.stringify(r.before[j]);
+        };
+      } else if (!x) c.className = 'empty';
+    });
+  }
+  $('count').textContent = filtered.length ? page * 40 + 1 + '–' + Math.min(filtered.length, page * 40 + 40) + ' of ' + filtered.length : 'No matching records';
+  $('prev').disabled = !page;
+  $('next').disabled = (page + 1) * 40 >= filtered.length;
+  $('scroll').scrollTop = 0;
+}
+
+function openText(s, name, encoding) {
+  source = s.replace(/^\uFEFF/, '');
+  base = name.replace(/\.[^.]+$/, '');
+  $('start').hidden = true;
+  $('work').hidden = false;
+  $('name').textContent = name + ' · ' + encoding;
+  refresh(true);
+}
+async function readFile(f) {
+  if (!f) return;
+  try {
+    if (f.size > 8388608) throw Error('File exceeds 8 MiB. Split it into smaller files.');
+    const b = new Uint8Array(await f.arrayBuffer());
+    let enc = b[0] === 255 && b[1] === 254 ? 'utf-16le' : b[0] === 254 && b[1] === 255 ? 'utf-16be' : 'utf-8',
+      s;
+    try {
+      s = new TextDecoder(enc, {
+        fatal: true
+      }).decode(b);
+    } catch {
+      enc = 'windows-1252';
+      s = new TextDecoder(enc).decode(b);
+    }
+    if (s.includes('\0')) throw Error('Binary file detected. Export your workbook as CSV first.');
+    openText(s, f.name, enc);
+  } catch (e) {
+    $('error').textContent = e.message;
+  }
+}
+
+function demo() {
+  openText('Order ID;Customer;Order Date;Amount;Notes\n0001; Lina ;22/01/2025;19,50;"Gift; blue"\n0002;Amir;03/04/2025;27,90;N/A\n0002;Amir;03/04/2025;27,90;N/A\n;;;;\n0003; Sam ;2024-02-29;-8;Refund\n0004;Maya;31/02/2025;10;NULL\n0005;Alex;12/25/2025;25;=1+1', 'Sample orders.csv', 'UTF-8');
+}
+
+function save(body, suffix, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], {
+    type: mime
+  }));
+  a.download = base + suffix;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+function output() {
+  return [headers, ...data.filter(r => !r.reason).map(r => r.after)];
+}
+$('csv').onclick = () => save('\uFEFF' + output().map(r => r.map(x => '"' + protect(x).replaceAll('"', '""') + '"').join(',')).join('\r\n') + '\r\n', '-clean.csv', 'text/csv;charset=utf-8');
+// Store workbook parts without compression so exports work entirely offline.
+function workbookZip(files) {
+  const encoder = new TextEncoder();
+  const parts = [], directory = [];
+  let offset = 0;
+  const crcTable = Uint32Array.from({length: 256}, (_, n) => {
+    for (let i = 0; i < 8; i++) n = (n >>> 1) ^ ((n & 1) ? 0xedb88320 : 0);
+    return n;
+  });
+  const word = n => [n & 255, (n >>> 8) & 255];
+  const long = n => [...word(n), ...word(n >>> 16)];
+  for (const [path, text] of Object.entries(files)) {
+    const name = encoder.encode(path), bytes = encoder.encode(text);
+    let crc = 0xffffffff;
+    for (const byte of bytes) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8);
+    const fields = [...word(20), ...long(0), ...word(0), ...word(33),
+      ...long(~crc), ...long(bytes.length), ...long(bytes.length), ...word(name.length), ...word(0)];
+    const header = Uint8Array.from([...long(0x04034b50), ...fields, ...name]);
+    parts.push(header, bytes);
+    directory.push(Uint8Array.from([...long(0x02014b50), ...word(20), ...fields,
+      ...long(0), ...word(0), ...long(0), ...long(offset), ...name]));
+    offset += header.length + bytes.length;
+  }
+  const size = directory.reduce((n, item) => n + item.length, 0);
+  const end = Uint8Array.from([...long(0x06054b50), ...long(0), ...word(directory.length),
+    ...word(directory.length), ...long(size), ...long(offset), ...word(0)]);
+  return new Blob([...parts, ...directory, end]);
+}
+
+function excelColumn(index) {
+  let name = '';
+  for (let n = index + 1; n; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + (n - 1) % 26) + name;
+  }
+  return name;
+}
+
+function makeWorkbook(rows) {
+  const ns = 'http://schemas.openxmlformats.org/';
+  const rel = ns + 'officeDocument/2006/relationships';
+  const sheetNS = ns + 'spreadsheetml/2006/main';
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const escape = s => s.replace(/_x[0-9a-f]{4}_/gi, token => '_x005F_' + token.slice(1))
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r/g, '&#13;');
+  const columns = rows[0].map((h, i) => {
+    const width = Math.min(52, Math.max(14, ...rows.slice(0, 100).map(r => r[i].length + 4)));
+    return `<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`;
+  }).join('');
+  // Inline strings keep leading zeros and formula-looking values as text.
+  const body = rows.map((row, i) => {
+    const cells = row.map((value, j) => value === '' ? '' :
+      `<c r="${excelColumn(j)}${i+1}" t="inlineStr" s="${i ? 0 : 1}"><is><t xml:space="preserve">${escape(value)}</t></is></c>`).join('');
+    return `<row r="${i+1}">${cells}</row>`;
+  }).join('');
+  const relationships = items => `<Relationships xmlns="${ns}package/2006/relationships">` +
+    items.map(([type, target], i) => `<Relationship Id="rId${i+1}" Type="${rel}/${type}" Target="${target}"/>`).join('') + '</Relationships>';
+  return workbookZip({
+    '[Content_Types].xml': `<Types xmlns="${ns}package/2006/content-types">
+      <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/xl/workbook.xml" ContentType="${mime}sheet.main+xml"/>
+      <Override PartName="/xl/styles.xml" ContentType="${mime}styles+xml"/>
+      <Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}worksheet+xml"/></Types>`,
+    '_rels/.rels': relationships([['officeDocument', 'xl/workbook.xml']]),
+    'xl/workbook.xml': `<workbook xmlns="${sheetNS}" xmlns:r="${rel}"><sheets><sheet name="Cleaned" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': relationships([['worksheet','worksheets/sheet1.xml'], ['styles','styles.xml']]),
+    'xl/styles.xml': `<styleSheet xmlns="${sheetNS}">
+      <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts>
+      <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF116A55"/></patternFill></fill></fills>
+      <borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+      <cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>
+      <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${sheetNS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${columns}</cols><sheetData>${body}</sheetData><autoFilter ref="A1:${excelColumn(rows[0].length-1)}${rows.length}"/></worksheet>`
+  });
+}
+
+function exportExcel(legacy) {
+  const rows = output();
+  if (rows.some(r => r.some(x => x.length > 32767 || /[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(x)))) {
+    $('error').textContent = 'Some cells exceed Excel limits. Use CSV instead.';
+    return;
+  }
+  if (!legacy) {
+    save(makeWorkbook(rows), '-clean.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    return;
+  }
+  const xml = x => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;');
+  save('<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Cleaned"><Table>' + rows.map(r => '<Row>' + r.map(x => '<Cell><Data ss:Type="String" xml:space="preserve">' + xml(x) + '</Data></Cell>').join('') + '</Row>').join('') + '</Table></Worksheet></Workbook>', '-clean.xml', 'application/xml');
+}
+$('excel').onclick = () => exportExcel(false);
+$('legacy').onclick = () => exportExcel(true);
+$('report').onclick = () => save(JSON.stringify({
+  stats,
+  rules: Object.fromEntries([...$('controls').querySelectorAll('select,input')].map(x => [x.id, x.type === 'checkbox' ? x.checked : x.value])),
+  headers,
+  original,
+  records: data.filter(r => r.reason || r.changed || r.short || r.dup).map(r => ({
+    record: r.num,
+    removed: r.reason,
+    duplicate: r.dup,
+    padded: r.short,
+    editedColumns: headers.filter((_, j) => r.after[j] !== r.before[j])
+  }))
+}, null, 2), '-audit.json', 'application/json');
+$('file').onchange = e => readFile(e.target.files[0]);
+$('drop').ondragover = e => {
+  e.preventDefault();
+  $('drop').classList.add('over');
+};
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => {
+  e.preventDefault();
+  $('drop').classList.remove('over');
+  readFile(e.dataTransfer.files[0]);
+};
+$('controls').onchange = e => refresh(['head', 'sep'].includes(e.target.id));
+$('search').oninput = $('view').onchange = filterRows;
+$('prev').onclick = () => {
+  page--;
+  render();
+};
+$('next').onclick = () => {
+  page++;
+  render();
+};
+</script>
+</body>
+</html>
